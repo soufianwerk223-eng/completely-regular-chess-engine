@@ -5,27 +5,27 @@ using System.Threading;
 
 namespace ChessGame
 {
-    // The computer opponent.
+    // De computertegenstander
     //
-    // How it works (the "minimax" idea):
-    //   1. Try every move.
-    //   2. For each move, imagine the opponent's best answer, then our best answer to that, and so on
-    //      a few moves deep ("depth").
-    //   3. At the end, score the position (material + where the pieces stand).
-    //   4. Play the move that gives the best score, assuming the opponent also plays their best.
+    // Zo werkt minimax
+    // Probeer alle zetten
+    // Zoek voor elke zet het beste antwoord van de tegenstander en daarna ons beste antwoord
+    // Herhaal dit enkele zetten vooruit
+    // Geef elke eindstelling een score op basis van materiaal en de plek van de stukken
+    // Kies de beste zet als je ervan uitgaat dat de tegenstander ook zijn beste zet speelt
     //
-    // Alpha-beta is a trick that skips moves we already know are worse, so we can look deeper.
-    // Easier levels look less deep and add some randomness so they make human-like mistakes.
+    // Met alfa en beta slaan we zetten over die niets meer kunnen veranderen, zo zoeken we dieper
+    // Op lagere niveaus kijkt de computer minder ver vooruit en speelt hij vaker een willekeurige zet
     public class ChessOpponent
     {
         public class Level
         {
             public string Name;
             public string Description;
-            public int Depth;               // how many moves ahead it looks
-            public int ThinkTimeMs;         // stop looking deeper after this many milliseconds
-            public int Randomness;          // random points added to each move's score (makes it worse)
-            public float RandomMoveChance;  // chance to play a completely random move
+            public int Depth;               // Hoeveel zetten de computer vooruit kijkt
+            public int ThinkTimeMs;         // Tijd in milliseconden voordat de computer stopt met dieper zoeken
+            public int Randomness;          // Willekeurige punten die bij de score van elke zet komen
+            public float RandomMoveChance;  // Kans op een volledig willekeurige zet
         }
 
         public static Level[] Levels =
@@ -41,13 +41,13 @@ namespace ChessGame
         const int Infinity = 1000000;
         const int MateScore = 100000;
 
-        // Piece values in "centipawns" (100 = one pawn). Index = piece type.
+        // Waarde per soort stuk, 100 punten is een pion
         static int[] pieceValues = { 0, 100, 320, 330, 500, 900, 0 };
 
         Level level;
         Random random;
-        CancellationToken cancel;            // lets the game stop the bot (for example when you leave)
-        HashSet<string> earlierPositions;    // to see if a move repeats a position (a draw)
+        CancellationToken cancel;            // Hiermee kan het spel de computer laten stoppen als je de partij verlaat
+        HashSet<string> earlierPositions;    // Eerdere stellingen om remise door herhaling te herkennen
         Stopwatch timer = new Stopwatch();
         bool canStopEarly = false;
         bool stopped = false;
@@ -60,14 +60,14 @@ namespace ChessGame
             earlierPositions = new HashSet<string>(positionKeys);
         }
 
-        // Picks a move for whoever's turn it is.
+        // Kiest een zet voor de speler die aan de beurt is
         public Move ChooseMove(BoardPosition position)
         {
             timer.Start();
             List<Move> moves = position.GetLegalMoves();
             if (moves.Count == 1) return moves[0];
 
-            // Easy levels sometimes just play anything.
+            // Op lagere niveaus kiest de computer soms een willekeurige zet
             if (random.NextDouble() < level.RandomMoveChance)
             {
                 return moves[random.Next(moves.Count)];
@@ -77,7 +77,7 @@ namespace ChessGame
             return ChooseBest(position, moves);
         }
 
-        // Easier levels: score every move, add a random number, and take the highest.
+        // Op lagere niveaus krijgt iedere zet een score met wat toeval, de hoogste wint
         Move ChooseWithRandomness(BoardPosition position, List<Move> moves)
         {
             Move bestMove = moves[0];
@@ -95,8 +95,8 @@ namespace ChessGame
             return bestMove;
         }
 
-        // Harder levels: search 1 move deep, then 2, then 3... until the depth or the time limit.
-        // If time runs out halfway, we keep the best move from the last search that finished.
+        // Op hogere niveaus zoekt de computer steeds een zet verder totdat de grens is bereikt
+        // Als de tijd op is gebruiken we de beste zet uit de laatste afgeronde ronde
         Move ChooseBest(BoardPosition position, List<Move> moves)
         {
             SortMoves(moves);
@@ -104,7 +104,7 @@ namespace ChessGame
 
             for (int depth = 1; depth <= level.Depth; depth++)
             {
-                // Look at last round's best move first; that makes alpha-beta skip more.
+                // Begin met de beste zet uit de vorige ronde, dan slaan we meer zetten over
                 moves.Remove(bestMove);
                 moves.Insert(0, bestMove);
 
@@ -120,13 +120,13 @@ namespace ChessGame
                         bestThisRound = move;
                     }
                 }
-                if (stopped) break; // this round didn't finish, don't trust it
+                if (stopped) break; // Deze ronde is niet afgemaakt, dus gebruik de uitkomst niet
 
                 bestMove = bestThisRound;
-                canStopEarly = true; // we have a good move now, so we may stop if time runs out
+                canStopEarly = true; // Er is nu een goede zet, dus we mogen stoppen als de tijd op is
 
-                if (bestScore > MateScore - 100) break;                      // found a checkmate
-                if (timer.ElapsedMilliseconds > level.ThinkTimeMs / 2) break; // the next round would take too long
+                if (bestScore > MateScore - 100) break;                      // Er is schaakmat gevonden
+                if (timer.ElapsedMilliseconds > level.ThinkTimeMs / 2) break; // Een extra zoekronde zou te lang duren
             }
             return bestMove;
         }
@@ -137,18 +137,18 @@ namespace ChessGame
             return canStopEarly && timer.ElapsedMilliseconds > level.ThinkTimeMs;
         }
 
-        // Returns how good the position is for the player whose turn it is.
-        // alpha = the score we are already sure to get, beta = the score the opponent will allow.
+        // Geeft de score voor de speler die aan de beurt is
+        // Alfa is de score die we minstens kunnen halen, beta geeft de grens van de tegenstander aan
         int Search(BoardPosition position, int depth, int alpha, int beta, int movesFromStart)
         {
             if (ShouldStop()) stopped = true;
             if (stopped) return 0;
 
-            // Draws.
+            // Remise controleren
             if (position.HalfmoveClock >= 100) return 0;
             if (movesFromStart == 1 && earlierPositions.Contains(position.GetKey())) return 0;
 
-            // When in check, look one move deeper so we don't miss mates.
+            // Bij schaak kijken we een zet verder om mat niet te missen
             bool inCheck = position.IsInCheck(position.WhiteToMove);
             if (inCheck && movesFromStart < 30) depth++;
 
@@ -162,29 +162,29 @@ namespace ChessGame
             foreach (Move move in moves)
             {
                 BoardPosition after = position.MakeMove(move);
-                if (after.IsInCheck(position.WhiteToMove)) continue; // not allowed
+                if (after.IsInCheck(position.WhiteToMove)) continue; // Deze zet is niet toegestaan
                 legalMoves++;
 
-                // The opponent's best score is our worst, so we flip the sign.
+                // De beste score van de tegenstander is onze slechtste score, dus keren we het teken om
                 int score = -Search(after, depth - 1, -beta, -alpha, movesFromStart + 1);
                 if (stopped) return 0;
 
                 if (score > bestScore) bestScore = score;
                 if (score > alpha) alpha = score;
-                if (alpha >= beta) break; // the opponent would never allow this, stop looking
+                if (alpha >= beta) break; // De tegenstander zal dit niet toelaten, dus we stoppen hier
             }
 
             if (legalMoves == 0)
             {
-                // Checkmate (a faster mate scores higher) or stalemate.
+                // Schaakmat of pat, sneller mat krijgt meer punten
                 if (inCheck) return -MateScore + movesFromStart;
                 return 0;
             }
             return bestScore;
         }
 
-        // At the end of the search we still look at captures, so the bot doesn't stop
-        // right in the middle of a trade (thinking it won a piece when it gets taken back).
+        // Aan het einde van het zoeken bekijken we nog mogelijke slagzetten
+        // Zo denken we niet dat we een stuk winnen als het direct daarna wordt teruggeslagen
         int SearchCaptures(BoardPosition position, int alpha, int beta, int extraDepth)
         {
             if (ShouldStop()) stopped = true;
@@ -210,7 +210,7 @@ namespace ChessGame
             return alpha;
         }
 
-        // Good moves first: taking a big piece with a small piece is usually best.
+        // Probeer eerst goede slagzetten, bijvoorbeeld een duur stuk slaan met een goedkoop stuk
         static void SortMoves(List<Move> moves)
         {
             moves.Sort((a, b) => MoveGuess(b) - MoveGuess(a));
@@ -228,12 +228,12 @@ namespace ChessGame
             return guess;
         }
 
-        // ---------- Scoring a position ----------
+        // Een stelling beoordelen
 
-        // Score from the point of view of the player whose turn it is (positive = good for them).
+        // De score is positief als de stelling goed is voor de speler die aan de beurt is
         public static int Evaluate(BoardPosition position)
         {
-            // First find the kings and see if we are in the endgame (few pieces left).
+            // Zoek de koningen en kijk of er weinig stukken over zijn voor het eindspel
             int whiteKing = -1;
             int blackKing = -1;
             int bigPieceMaterial = 0;
@@ -247,7 +247,7 @@ namespace ChessGame
             }
             bool endgame = bigPieceMaterial <= 1700;
 
-            // Count material, plus a bonus/penalty for where each piece stands.
+            // Tel de waarde van de stukken en kijk of ze goed staan
             int score = 0;
             int material = 0;
             for (int square = 0; square < 64; square++)
@@ -257,8 +257,8 @@ namespace ChessGame
                 int type = Piece.Type(piece);
                 bool white = Piece.IsWhite(piece);
 
-                // The tables below are drawn from white's side with rank 8 at the top,
-                // so for white we flip the rank. For black we read them as they are.
+                // De tabellen zijn opgesteld vanuit wit, met rij acht bovenaan
+                // Voor wit draaien we de rij om, voor zwart laten we die staan
                 int file = BoardPosition.File(square);
                 int rank = BoardPosition.Rank(square);
                 int index = white ? (7 - rank) * 8 + file : rank * 8 + file;
@@ -271,8 +271,8 @@ namespace ChessGame
                 else material -= pieceValues[type];
             }
 
-            // Endgame help: the side that is ahead pushes the other king to the edge and
-            // walks its own king closer. Without this the bot can't finish off a won game.
+            // In het eindspel duwt de sterkere kant de andere koning naar de rand
+            // De eigen koning komt dichterbij om te helpen bij het matzetten
             if (endgame && Math.Abs(material) >= 300 && whiteKing >= 0 && blackKing >= 0)
             {
                 bool whiteIsWinning = material > 0;
@@ -304,8 +304,8 @@ namespace ChessGame
             return kingTable;
         }
 
-        // "Piece-square tables": bonus points for good squares (from white's view, rank 8 on top).
-        // For example knights like the center and hate the edges.
+        // Deze tabellen geven bonuspunten voor goede velden, vanuit wit gezien
+        // Paarden staan bijvoorbeeld liever in het midden dan aan de rand
 
         static int[] pawnTable =
         {
@@ -367,7 +367,7 @@ namespace ChessGame
             -20,-10,-10, -5, -5,-10,-10,-20
         };
 
-        // In the middle of the game the king should hide behind its pawns...
+        // In het middenspel blijft de koning liever achter de eigen pionnen
         static int[] kingTable =
         {
             -30,-40,-40,-50,-50,-40,-40,-30,
@@ -380,7 +380,7 @@ namespace ChessGame
              20, 30, 10,  0,  0, 10, 30, 20
         };
 
-        // ...but in the endgame it should come to the center and help.
+        // In het eindspel gaat de koning juist naar het midden om mee te helpen
         static int[] kingEndgameTable =
         {
             -50,-40,-30,-20,-20,-30,-40,-50,

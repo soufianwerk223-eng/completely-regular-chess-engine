@@ -6,15 +6,15 @@ namespace ChessGame
 
     public enum EndReason { None, Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Resignation, DrawAgreed, Disconnected }
 
-    // A whole game: every position so far, the moves, and whether the game is over.
+    // Houdt de hele partij bij, met alle stellingen, zetten en de uitslag
     public class ChessMatch
     {
-        // positions[0] is the start, the last one is the current position.
+        // Het eerste item is de beginstelling en het laatste item is de huidige stelling
         List<BoardPosition> positions = new List<BoardPosition>();
 
         public List<Move> Moves = new List<Move>();
-        public List<string> Notation = new List<string>();   // the moves written like "e4", "Nf3", "O-O"
-        public List<Move> LegalMoves = new List<Move>();     // moves allowed right now
+        public List<string> Notation = new List<string>();   // Zetten in schaaknotatie, bijvoorbeeld e4 of Nf3
+        public List<Move> LegalMoves = new List<Move>();     // Zetten die nu zijn toegestaan
 
         public GameResult Result = GameResult.Playing;
         public EndReason Reason = EndReason.None;
@@ -45,7 +45,7 @@ namespace ChessGame
             get { return Moves[Moves.Count - 1]; }
         }
 
-        // ---------- Finding moves ----------
+        // Zetten zoeken
 
         public List<Move> GetMovesFrom(int square)
         {
@@ -66,8 +66,8 @@ namespace ChessGame
             return false;
         }
 
-        // Looks up the legal move from one square to another.
-        // For a promotion you also say which piece you want (0 = queen).
+        // Zoekt een legale zet van het ene veld naar het andere
+        // Bij promotie geef je het gewenste stuk op, 0 kiest een dame
         public bool FindMove(int from, int to, int promotion, out Move found)
         {
             if (promotion == 0) promotion = Piece.Queen;
@@ -82,13 +82,13 @@ namespace ChessGame
             return false;
         }
 
-        // ---------- Playing ----------
+        // Een partij spelen
 
         public void PlayMove(Move move)
         {
             if (IsOver) return;
 
-            string text = WriteMove(move);    // must happen BEFORE the move is played
+            string text = WriteMove(move);    // Schrijf de notatie op voordat de zet wordt uitgevoerd
             positions.Add(Current.MakeMove(move));
             Moves.Add(move);
             UpdateState();
@@ -125,7 +125,7 @@ namespace ChessGame
             Reason = EndReason.Resignation;
         }
 
-        // The other player left an online game.
+        // De andere speler heeft de online partij verlaten
         public void OpponentLeft(bool opponentIsWhite)
         {
             if (IsOver) return;
@@ -140,7 +140,7 @@ namespace ChessGame
             Reason = EndReason.DrawAgreed;
         }
 
-        // Keys of every position so far. The bot uses them to see repetitions.
+        // Sleutels van eerdere stellingen die de computer gebruikt om herhaling te herkennen
         public List<string> GetPositionKeys()
         {
             List<string> keys = new List<string>();
@@ -148,7 +148,7 @@ namespace ChessGame
             return keys;
         }
 
-        // ---------- Game over? ----------
+        // Einde van de partij
 
         void UpdateState()
         {
@@ -157,7 +157,7 @@ namespace ChessGame
             Result = GameResult.Playing;
             Reason = EndReason.None;
 
-            // No moves left: checkmate if in check, otherwise stalemate.
+            // Zonder legale zetten is het mat als de koning schaak staat, anders is het pat
             if (LegalMoves.Count == 0)
             {
                 if (position.IsInCheck(position.WhiteToMove))
@@ -180,7 +180,7 @@ namespace ChessGame
                 return;
             }
 
-            // 50 moves each (= 100 half moves) without a capture or pawn move.
+            // Vijftig zetten per speler zonder slagzet of pionzet
             if (position.HalfmoveClock >= 100)
             {
                 Result = GameResult.Draw;
@@ -188,7 +188,7 @@ namespace ChessGame
                 return;
             }
 
-            // The same position for the third time.
+            // Dezelfde stelling komt voor de derde keer voor
             string key = position.GetKey();
             int count = 0;
             foreach (BoardPosition p in positions)
@@ -202,9 +202,9 @@ namespace ChessGame
             }
         }
 
-        // ---------- Chess notation ----------
+        // Schaaknotatie
 
-        // Writes a move the way chess players do, like "e4", "Nxf7" or "O-O".
+        // Schrijft de zet in schaaknotatie, bijvoorbeeld e4 of Nxf7
         string WriteMove(Move move)
         {
             if (move.IsCastle)
@@ -218,7 +218,7 @@ namespace ChessGame
 
             if (type == Piece.Pawn)
             {
-                // Pawn captures start with the file the pawn came from: "exd5".
+                // Bij een slagzet met een pion begint de notatie met de kolom van het vertrekveld
                 if (move.IsCapture) text += BoardPosition.SquareName(move.From)[0] + "x";
                 text += BoardPosition.SquareName(move.To);
                 if (move.IsPromotion) text += "=" + Piece.Letter(move.Promotion);
@@ -227,7 +227,7 @@ namespace ChessGame
 
             text += Piece.Letter(type);
 
-            // If two of the same pieces can go to the same square, add where ours came from ("Nbd2").
+            // Als twee gelijke stukken hetzelfde veld kunnen bereiken voegen we het vertrekveld toe
             bool otherPieceCanGoThere = false;
             bool sameFile = false;
             bool sameRank = false;
@@ -241,9 +241,9 @@ namespace ChessGame
             if (otherPieceCanGoThere)
             {
                 string from = BoardPosition.SquareName(move.From);
-                if (!sameFile) text += from[0];          // the file letter
-                else if (!sameRank) text += from[1];     // the rank number
-                else text += from;                       // both
+                if (!sameFile) text += from[0];          // De letter van de kolom
+                else if (!sameRank) text += from[1];     // Het nummer van de rij
+                else text += from;                       // De letter en het nummer
             }
 
             if (move.IsCapture) text += "x";
@@ -251,9 +251,9 @@ namespace ChessGame
             return text;
         }
 
-        // ---------- Score display ----------
+        // Score tonen
 
-        // The pieces taken by one side, best pieces first.
+        // De stukken die een kant heeft geslagen, met de waardevolste eerst
         public List<int> GetCapturedBy(bool white)
         {
             List<int> captured = new List<int>();
@@ -265,7 +265,7 @@ namespace ChessGame
             return captured;
         }
 
-        // Positive = white is ahead in material, negative = black is ahead.
+        // Een positief verschil is voordeel voor wit, een negatief verschil is voordeel voor zwart
         public int GetMaterialDifference()
         {
             int total = 0;

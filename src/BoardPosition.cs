@@ -2,9 +2,9 @@ using System.Collections.Generic;
 
 namespace ChessGame
 {
-    // Every piece is stored as a number.
-    // White pieces are positive, black pieces are negative, and 0 means the square is empty.
-    // Example: 1 = white pawn, -1 = black pawn, 6 = white king, -6 = black king.
+    // Elk schaakstuk wordt opgeslagen als een getal
+    // Witte stukken hebben een positief getal, zwarte stukken een negatief getal
+    // Getal 1 is een witte pion en 0 is een leeg veld
     public static class Piece
     {
         public const int Empty = 0;
@@ -15,7 +15,7 @@ namespace ChessGame
         public const int Queen = 5;
         public const int King = 6;
 
-        // The kind of piece, without the color (so -5 and 5 both give 5 = queen).
+        // Geeft het soort stuk terug zonder de kleur
         public static int Type(int piece)
         {
             if (piece < 0) return -piece;
@@ -27,7 +27,7 @@ namespace ChessGame
             return piece > 0;
         }
 
-        // How many points a piece is worth (used for the "+3" score next to the player names).
+        // Geeft de waarde van het stuk voor de score naast de spelersnamen
         public static int Value(int type)
         {
             if (type == Pawn) return 1;
@@ -38,7 +38,7 @@ namespace ChessGame
             return 0;
         }
 
-        // The letter used in chess notation, like the N in "Nf3".
+        // Geeft de letter voor de schaaknotatie, zoals de N in Nf3
         public static string Letter(int type)
         {
             if (type == Knight) return "N";
@@ -50,14 +50,14 @@ namespace ChessGame
         }
     }
 
-    // One move on the board.
+    // Een zet op het schaakbord
     public struct Move
     {
-        public int From;          // square the piece starts on (0 to 63)
-        public int To;            // square the piece lands on
-        public int MovedPiece;    // the piece that moves
-        public int Captured;      // the piece that gets taken (0 if nothing)
-        public int Promotion;     // the piece a pawn turns into (0 if no promotion)
+        public int From;          // Veld waar het stuk vertrekt
+        public int To;            // Veld waar het stuk aankomt
+        public int MovedPiece;    // Het stuk dat verplaatst wordt
+        public int Captured;      // Het geslagen stuk of 0 als niets geslagen wordt
+        public int Promotion;     // Het nieuwe stuk na promotie of 0 zonder promotie
         public bool IsCapture;
         public bool IsEnPassant;
         public bool IsCastle;
@@ -68,7 +68,7 @@ namespace ChessGame
             get { return Promotion != 0; }
         }
 
-        // With en passant the taken pawn is NOT on the square we move to, but next to it.
+        // Bij en passant staat de geslagen pion naast het veld waar onze pion aankomt
         public int CaptureSquare
         {
             get
@@ -84,7 +84,7 @@ namespace ChessGame
             return From == other.From && To == other.To && Promotion == other.Promotion;
         }
 
-        // Prints the move like "e2e4" (handy for Debug.Log).
+        // Schrijft de zet als e2e4 voor het logboek
         public override string ToString()
         {
             string text = BoardPosition.SquareName(From) + BoardPosition.SquareName(To);
@@ -93,37 +93,37 @@ namespace ChessGame
         }
     }
 
-    // A chess position: where all the pieces are and whose turn it is.
+    // Een stelling bevat de stukken op het bord en wie aan de beurt is
     //
-    // The board is an array of 64 squares:
-    //   index 0 = a1, index 1 = b1 ... index 7 = h1,
-    //   index 8 = a2 ... index 63 = h8.
-    // So square = rank * 8 + file (file 0 = a, rank 0 = the first row).
+    // Het bord bestaat uit 64 velden
+    // Veld 0 is a1, veld 1 is b1 en veld 7 is h1
+    // Veld 8 is a2 en veld 63 is h8
+    // Ieder veldnummer is de rij maal acht plus de kolom
     public class BoardPosition
     {
         public int[] Squares = new int[64];
         public bool WhiteToMove = true;
 
-        // Castling is allowed until the king or that rook has moved.
+        // Rokade blijft mogelijk zolang de koning en de betrokken toren niet hebben gezet
         public bool WhiteCanCastleKingSide = true;
         public bool WhiteCanCastleQueenSide = true;
         public bool BlackCanCastleKingSide = true;
         public bool BlackCanCastleQueenSide = true;
 
-        // The square a pawn jumped over last move (for en passant), or -1.
+        // Het veld dat de pion oversloeg of een negatief getal als er geen veld is
         public int EnPassantSquare = -1;
 
-        // Moves since the last capture or pawn move (for the 50-move rule).
+        // Telt de zetten sinds de laatste slagzet of pionzet voor de vijftigzettenregel
         public int HalfmoveClock = 0;
         public int FullmoveNumber = 1;
 
-        // How each piece moves, as (file change, rank change).
+        // De verplaatsing per stuk in kolommen en rijen
         static int[,] knightSteps = { { 1, 2 }, { 2, 1 }, { 2, -1 }, { 1, -2 }, { -1, -2 }, { -2, -1 }, { -2, 1 }, { -1, 2 } };
         static int[,] kingSteps = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } };
         static int[,] bishopDirections = { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } };
         static int[,] rookDirections = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
-        // ---------- Square helpers ----------
+        // Hulpfuncties voor velden
 
         public static int File(int square)
         {
@@ -145,7 +145,7 @@ namespace ChessGame
             return file >= 0 && file < 8 && rank >= 0 && rank < 8;
         }
 
-        // 0 -> "a1", 63 -> "h8"
+        // Veld 0 wordt a1 en veld 63 wordt h8
         public static string SquareName(int square)
         {
             string files = "abcdefgh";
@@ -157,7 +157,7 @@ namespace ChessGame
             return (File(square) + Rank(square)) % 2 == 1;
         }
 
-        // ---------- Setting up ----------
+        // De beginstelling opbouwen
 
         public static BoardPosition StartPosition()
         {
@@ -188,7 +188,7 @@ namespace ChessGame
             return p;
         }
 
-        // ---------- Check detection ----------
+        // Schaak controleren
 
         public int FindKing(bool white)
         {
@@ -207,15 +207,15 @@ namespace ChessGame
             return IsAttacked(king, !white);
         }
 
-        // Can any piece of the given color capture on this square?
-        // We look outward from the square: e.g. if a knight-jump away there is an enemy knight, it is attacked.
+        // Controleert of een stuk van de opgegeven kleur dit veld aanvalt
+        // We zoeken vanuit het veld naar stukken die het kunnen aanvallen
         public bool IsAttacked(int square, bool byWhite)
         {
             int file = File(square);
             int rank = Rank(square);
-            int sign = byWhite ? 1 : -1; // multiply a piece type by this to get the attacker's piece code
+            int sign = byWhite ? 1 : -1; // Geeft aan welke kleur we zoeken
 
-            // Pawns. A white pawn attacks diagonally upward, so it stands one rank BELOW the square.
+            // Witte pionnen vallen schuin omhoog aan, dus zoek een rij lager
             int pawnRank = byWhite ? rank - 1 : rank + 1;
             if (pawnRank >= 0 && pawnRank < 8)
             {
@@ -223,11 +223,11 @@ namespace ChessGame
                 if (file < 7 && Squares[Square(file + 1, pawnRank)] == sign * Piece.Pawn) return true;
             }
 
-            // Knights and kings: one jump away.
+            // Paarden en koningen vallen volgens hun eigen sprong of stap aan
             if (FindPieceOneStepAway(file, rank, knightSteps, sign * Piece.Knight)) return true;
             if (FindPieceOneStepAway(file, rank, kingSteps, sign * Piece.King)) return true;
 
-            // Bishops / rooks / queens: slide in a line until something is in the way.
+            // Lopers, torens en dames vallen aan langs een lijn tot die geblokkeerd wordt
             if (FindSlidingPiece(file, rank, bishopDirections, sign * Piece.Bishop, sign * Piece.Queen)) return true;
             if (FindSlidingPiece(file, rank, rookDirections, sign * Piece.Rook, sign * Piece.Queen)) return true;
 
@@ -257,7 +257,7 @@ namespace ChessGame
                     if (found != Piece.Empty)
                     {
                         if (found == piece1 || found == piece2) return true;
-                        break; // something blocks this line
+                        break; // De lijn is geblokkeerd
                     }
                     f += directions[i, 0];
                     r += directions[i, 1];
@@ -266,9 +266,9 @@ namespace ChessGame
             return false;
         }
 
-        // ---------- Move generation ----------
+        // Mogelijke zetten maken
 
-        // All moves that are really allowed (you can't leave your own king in check).
+        // Geeft alleen zetten die de eigen koning niet schaak laten staan
         public List<Move> GetLegalMoves()
         {
             List<Move> moves = GetAllMoves();
@@ -281,8 +281,8 @@ namespace ChessGame
             return legal;
         }
 
-        // All moves the pieces can make, WITHOUT checking if the king ends up in check.
-        // (The bot uses this because it is faster, and checks for itself.)
+        // Geeft mogelijke zetten zonder te controleren of de eigen koning schaak komt te staan
+        // De computer gebruikt dit om sneller te zoeken en controleert later zelf op schaak
         public List<Move> GetAllMoves()
         {
             List<Move> moves = new List<Move>();
@@ -290,7 +290,7 @@ namespace ChessGame
             {
                 int piece = Squares[square];
                 if (piece == Piece.Empty) continue;
-                if (Piece.IsWhite(piece) != WhiteToMove) continue; // not our piece
+                if (Piece.IsWhite(piece) != WhiteToMove) continue; // Dit stuk is niet van de speler die aan de beurt is
 
                 int type = Piece.Type(piece);
                 if (type == Piece.Pawn) AddPawnMoves(moves, square);
@@ -321,19 +321,19 @@ namespace ChessGame
             int piece = Squares[square];
             int file = File(square);
             int rank = Rank(square);
-            int forward = WhiteToMove ? 1 : -1;     // white pawns go up, black pawns go down
+            int forward = WhiteToMove ? 1 : -1;     // Witte pionnen gaan omhoog en zwarte pionnen omlaag
             int startRank = WhiteToMove ? 1 : 6;
             int lastRank = WhiteToMove ? 7 : 0;
             int nextRank = rank + forward;
             if (nextRank < 0 || nextRank > 7) return;
 
-            // One step forward (only if the square is empty).
+            // Een veld vooruit als het veld leeg is
             int oneStep = Square(file, nextRank);
             if (Squares[oneStep] == Piece.Empty)
             {
                 AddPawnMove(moves, square, oneStep, piece, 0, nextRank == lastRank);
 
-                // Two steps forward from the starting row.
+                // Twee velden vooruit vanaf de beginrij
                 int twoSteps = Square(file, rank + forward * 2);
                 if (rank == startRank && Squares[twoSteps] == Piece.Empty)
                 {
@@ -346,7 +346,7 @@ namespace ChessGame
                 }
             }
 
-            // Captures diagonally (left and right).
+            // Schuin naar links of rechts slaan
             for (int side = -1; side <= 1; side += 2)
             {
                 int targetFile = file + side;
@@ -363,7 +363,7 @@ namespace ChessGame
                     move.From = square;
                     move.To = target;
                     move.MovedPiece = piece;
-                    move.Captured = -piece; // the enemy pawn
+                    move.Captured = -piece; // De pion van de tegenstander
                     move.IsCapture = true;
                     move.IsEnPassant = true;
                     moves.Add(move);
@@ -371,7 +371,7 @@ namespace ChessGame
             }
         }
 
-        // A pawn reaching the last row becomes a queen, rook, bishop or knight (4 different moves).
+        // Op de laatste rij promoveert een pion tot dame, toren, loper of paard
         void AddPawnMove(List<Move> moves, int from, int to, int piece, int captured, bool promotes)
         {
             Move move = new Move();
@@ -395,7 +395,7 @@ namespace ChessGame
             }
         }
 
-        // Knights and kings: jump one step in each direction.
+        // Het paard springt en de koning gaat een veld per richting
         void AddStepMoves(List<Move> moves, int square, int[,] steps)
         {
             int file = File(square);
@@ -414,7 +414,7 @@ namespace ChessGame
             }
         }
 
-        // Bishops, rooks and queens: keep sliding until we hit a piece or the edge.
+        // Lopers, torens en dames gaan verder tot ze een stuk of de rand tegenkomen
         void AddSlidingMoves(List<Move> moves, int square, int[,] directions)
         {
             int file = File(square);
@@ -433,7 +433,7 @@ namespace ChessGame
                     else
                     {
                         if (IsEnemy(Squares[target])) moves.Add(NormalMove(square, target));
-                        break; // we can't jump over pieces
+                        break; // Dit stuk kan niet over andere stukken heen
                     }
                     f += directions[i, 0];
                     r += directions[i, 1];
@@ -455,19 +455,19 @@ namespace ChessGame
         void AddCastlingMoves(List<Move> moves, int square)
         {
             bool white = WhiteToMove;
-            int kingStart = white ? 4 : 60; // e1 or e8
+            int kingStart = white ? 4 : 60; // Beginveld van de koning op e1 of e8
             if (square != kingStart) return;
 
             bool kingSide = white ? WhiteCanCastleKingSide : BlackCanCastleKingSide;
             bool queenSide = white ? WhiteCanCastleQueenSide : BlackCanCastleQueenSide;
             if (!kingSide && !queenSide) return;
 
-            // You can't castle out of check.
+            // Rokeren mag niet als de koning schaak staat
             if (IsAttacked(kingStart, !white)) return;
 
             int rook = white ? Piece.Rook : -Piece.Rook;
 
-            // King side: the squares between king and rook must be empty and not attacked.
+            // Bij korte rokade moeten de velden tussen koning en toren vrij en veilig zijn
             if (kingSide && Squares[kingStart + 3] == rook
                 && Squares[kingStart + 1] == Piece.Empty && Squares[kingStart + 2] == Piece.Empty
                 && !IsAttacked(kingStart + 1, !white) && !IsAttacked(kingStart + 2, !white))
@@ -477,7 +477,7 @@ namespace ChessGame
                 moves.Add(move);
             }
 
-            // Queen side: three empty squares, and the king passes two of them.
+            // Bij lange rokade moeten drie velden vrij zijn, de koning gebruikt er twee
             if (queenSide && Squares[kingStart - 4] == rook
                 && Squares[kingStart - 1] == Piece.Empty && Squares[kingStart - 2] == Piece.Empty && Squares[kingStart - 3] == Piece.Empty
                 && !IsAttacked(kingStart - 1, !white) && !IsAttacked(kingStart - 2, !white))
@@ -488,7 +488,7 @@ namespace ChessGame
             }
         }
 
-        // When castling, the rook jumps over the king. This tells where it comes from and goes to.
+        // Bij rokade gaat de toren over de koning heen, hier bepalen we welke velden hij gebruikt
         public static void GetCastlingRookSquares(Move move, out int rookFrom, out int rookTo)
         {
             bool kingSide = move.To > move.From;
@@ -504,10 +504,10 @@ namespace ChessGame
             }
         }
 
-        // ---------- Making a move ----------
+        // Een zet uitvoeren
 
-        // Returns a NEW position with the move played. The old position stays the same,
-        // which makes undo easy: just go back to the previous position.
+        // Geeft een nieuwe stelling na de zet, de oude stelling blijft bestaan
+        // Om een zet terug te nemen halen we de vorige stelling terug
         public BoardPosition MakeMove(Move move)
         {
             BoardPosition p = Copy();
@@ -534,7 +534,7 @@ namespace ChessGame
                 p.Squares[move.To] = piece;
             }
 
-            // Moving the king loses both castling rights.
+            // Na een zet met de koning zijn beide rokades niet meer toegestaan
             if (Piece.Type(piece) == Piece.King)
             {
                 if (white)
@@ -549,13 +549,13 @@ namespace ChessGame
                 }
             }
 
-            // If anything moves from or to a corner, that rook can't castle anymore.
-            if (move.From == 0 || move.To == 0) p.WhiteCanCastleQueenSide = false;   // a1
-            if (move.From == 7 || move.To == 7) p.WhiteCanCastleKingSide = false;    // h1
-            if (move.From == 56 || move.To == 56) p.BlackCanCastleQueenSide = false; // a8
-            if (move.From == 63 || move.To == 63) p.BlackCanCastleKingSide = false;  // h8
+            // Een zet vanaf of naar een hoek haalt het rokaderecht voor die hoek weg
+            if (move.From == 0 || move.To == 0) p.WhiteCanCastleQueenSide = false;   // Veld a1
+            if (move.From == 7 || move.To == 7) p.WhiteCanCastleKingSide = false;    // Veld h1
+            if (move.From == 56 || move.To == 56) p.BlackCanCastleQueenSide = false; // Veld a8
+            if (move.From == 63 || move.To == 63) p.BlackCanCastleKingSide = false;  // Veld h8
 
-            // After a double pawn push, the square behind the pawn can be taken en passant.
+            // Na een dubbele pionzet kan de tegenstander op het overgeslagen veld en passant slaan
             if (move.IsDoublePawnPush) p.EnPassantSquare = (move.From + move.To) / 2;
             else p.EnPassantSquare = -1;
 
@@ -567,10 +567,10 @@ namespace ChessGame
             return p;
         }
 
-        // ---------- Draw rules ----------
+        // Remiseregels
 
-        // A text that is the same for two positions that count as "the same position"
-        // for the threefold repetition rule.
+        // Maakt een sleutel voor stellingen die hetzelfde tellen
+        // Die sleutel gebruiken we om te zien of een stelling drie keer voorkomt
         public string GetKey()
         {
             string key = "";
@@ -584,14 +584,14 @@ namespace ChessGame
             return key;
         }
 
-        // The en passant square only matters if a pawn can actually take there.
+        // Het veld voor en passant telt alleen mee als een pion daar legaal kan slaan
         bool CanCaptureEnPassant()
         {
             if (EnPassantSquare == -1) return false;
             int pawn = WhiteToMove ? Piece.Pawn : -Piece.Pawn;
             int rank = WhiteToMove ? Rank(EnPassantSquare) - 1 : Rank(EnPassantSquare) + 1;
             int file = File(EnPassantSquare);
-            // An adjacent pawn does not count if the capture leaves our king in check.
+            // Een pion naast het veld telt niet mee als de slagzet de eigen koning schaak laat staan
             for (int side = -1; side <= 1; side += 2)
             {
                 int fromFile = file + side;
@@ -612,7 +612,7 @@ namespace ChessGame
             return false;
         }
 
-        // Not enough pieces left for anyone to checkmate, for example king + knight against king.
+        // Te weinig stukken om mat te zetten, bijvoorbeeld koning en paard tegen koning
         public bool IsInsufficientMaterial()
         {
             int minorPieces = 0;
@@ -636,7 +636,7 @@ namespace ChessGame
             }
 
             if (minorPieces <= 1) return true;
-            // Only bishops, all on the same color squares: they can never give mate.
+            // Met alleen lopers op velden van dezelfde kleur is mat niet mogelijk
             return !hasKnight && !(bishopOnLight && bishopOnDark);
         }
     }
