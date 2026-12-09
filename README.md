@@ -1,18 +1,31 @@
-# Completely Regular Chess: rules engine
+# Completely Regular Chess Engine
 
-The C# rules and computer opponent from the Unity game Completely Regular Chess.
-This repository contains the engine and rule checks, not the Unity assets or a playable game build.
-
-- BoardPosition: legal moves, king safety, and position identity for repetition.
-- ChessMatch: move notation, game state, draw detection, and undo.
-- ChessOpponent: computer move selection.
+The C# rules engine and computer opponent from my Unity chess game. The engine is published separately so you can read the rules and run the checks without installing Unity. This repository does not include the game's interface or a playable build.
 
 ## Run the checks
 
-Requires the .NET 9 SDK. No external test packages are needed.
+Install the **.NET 9 SDK**, then run:
 
-    dotnet run --project tests/Rules/Rules.csproj --configuration Release
+```sh
+git clone https://github.com/soufianwerk223-eng/completely-regular-chess-engine.git
+cd completely-regular-chess-engine
+dotnet run --project tests/Rules/Rules.csproj --configuration Release
+```
 
-Checks cover standard legal move counts, checkmate, undo, and en passant for both sides.
-In particular, an en passant square must not make a position different for repetition
-if every possible capture would leave the moving side's king in check.
+The runner reports 17 checks. It counts legal move sequences from the starting position and the Kiwipete test position, tests en passant in both colors, and checks that undo restores play after Fool's Mate. No extra test packages are required.
+
+## Where to start in the code
+
+| Part | Responsibility |
+| --- | --- |
+| `BoardPosition` | Finds legal moves, checks king safety and identifies repeated positions. |
+| `ChessMatch` | Tracks the game, notation, draws and undo. |
+| `ChessOpponent` | Chooses moves for the computer. |
+
+See the [engine source](src/) and the [test runner](tests/Rules/Program.cs).
+
+## The rule worth a closer look
+
+Imagine a white pawn on e5 shielding its king on e1 from a black rook on e8. Black has just played …d5. Capturing en passant would move the white pawn to d6 and expose the king, so the move is illegal. Because the capture isn't available, the en passant square must not make this position count as a different one for repetition.
+
+The [tests](tests/Rules/Program.cs) compare that case with an unpinned pawn, where the capture is legal and does affect the position key.
