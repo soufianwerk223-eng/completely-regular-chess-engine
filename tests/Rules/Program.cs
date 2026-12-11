@@ -2,22 +2,45 @@ using System;
 using System.Linq;
 using ChessGame;
 
-static int Sq(string name) => BoardPosition.Square(name[0] - 'a', name[1] - '1');
+static int Vak(string naam)
+{
+    int kolom = naam[0] - 'a';
+    int rij = naam[1] - '1';
+    return BoardPosition.Square(kolom, rij);
+}
 
 static void Check(string name, bool pass)
 {
     Console.WriteLine($"{(pass ? "PASS" : "FAIL")} {name}");
-    if (!pass) Environment.ExitCode = 1;
+    if (!pass)
+    {
+        Environment.ExitCode = 1;
+    }
 }
 
-static long Count(BoardPosition position, int depth) =>
-    depth == 0 ? 1 : position.GetLegalMoves().Sum(move => Count(position.MakeMove(move), depth - 1));
+// Tel alle zettenreeksen tot de gekozen diepte
+static long TelZettenreeksen(BoardPosition positie, int diepte)
+{
+    if (diepte == 0)
+    {
+        return 1;
+    }
+
+    long totaal = 0;
+    foreach (Move zet in positie.GetLegalMoves())
+    {
+        BoardPosition volgende = positie.MakeMove(zet);
+        totaal += TelZettenreeksen(volgende, diepte - 1);
+    }
+
+    return totaal;
+}
 
 static void Perft(string name, BoardPosition position, params long[] expected)
 {
     for (int i = 0; i < expected.Length; i++)
     {
-        long count = Count(position, i + 1);
+        long count = TelZettenreeksen(position, i + 1);
         Check($"{name} depth {i + 1}: {count:N0}", count == expected[i]);
     }
 }
@@ -43,12 +66,12 @@ static BoardPosition EnPassantPosition(bool white, bool pinned)
         BlackCanCastleKingSide = false, BlackCanCastleQueenSide = false
     };
     int side = white ? 1 : -1;
-    p.Squares[Sq(white ? "e1" : "e8")] = side * Piece.King;
-    p.Squares[Sq(white ? "a8" : "a1")] = -side * Piece.King;
-    if (pinned) p.Squares[Sq(white ? "e8" : "e1")] = -side * Piece.Rook;
-    p.Squares[Sq(white ? "e5" : "e4")] = side * Piece.Pawn;
-    p.Squares[Sq(white ? "d5" : "d4")] = -side * Piece.Pawn;
-    p.EnPassantSquare = Sq(white ? "d6" : "d3");
+    p.Squares[Vak(white ? "e1" : "e8")] = side * Piece.King;
+    p.Squares[Vak(white ? "a8" : "a1")] = -side * Piece.King;
+    if (pinned) p.Squares[Vak(white ? "e8" : "e1")] = -side * Piece.Rook;
+    p.Squares[Vak(white ? "e5" : "e4")] = side * Piece.Pawn;
+    p.Squares[Vak(white ? "d5" : "d4")] = -side * Piece.Pawn;
+    p.EnPassantSquare = Vak(white ? "d6" : "d3");
     return p;
 }
 
@@ -66,7 +89,7 @@ foreach (bool pinned in new[] { true, false })
 var match = new ChessMatch();
 foreach (string move in new[] { "f2f3", "e7e5", "g2g4", "d8h4" })
 {
-    if (!match.FindMove(Sq(move[..2]), Sq(move[2..]), 0, out Move legal))
+    if (!match.FindMove(Vak(move[..2]), Vak(move[2..]), 0, out Move legal))
         throw new InvalidOperationException("Expected a legal move: " + move);
     match.PlayMove(legal);
 }
